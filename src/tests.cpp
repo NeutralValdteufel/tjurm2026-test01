@@ -1,29 +1,47 @@
 #include "tests.h"
 
 // 练习1，实现库函数strlen
-int my_strlen(char *str) {
-    /**
+int my_strlen(char *str) 
+{
+      /**
      * 统计字符串的长度。
      */
 
     // IMPLEMENT YOUR CODE HERE
-    return 0;
+    int len =0;
+    while (str[len]!='\0')
+    {
+        len++;
+    }
+    return len;
 }
 
 
 // 练习2，实现库函数strcat
-void my_strcat(char *str_1, char *str_2) {
+void my_strcat(char *str_1, char *str_2) 
+{
     /**
      * 将字符串str_2拼接到str_1之后，我们保证str_1指向的内存空间足够用于添加str_2。
      * 注意结束符'\0'的处理。
      */
 
     // IMPLEMENT YOUR CODE HERE
+    int i = 0, j = 0;
+    while (str1[i] != '\0') 
+    {
+        i++;
+    }
+    while (str2[j] != '\0') 
+    {
+        str1[i++] = str2[j++];
+    }
+    str1[i] = '\0';
 }
 
 
 // 练习3，实现库函数strstr
-char* my_strstr(char *s, char *p) {
+char* my_strstr(char *s, char *p) 
+{
     /**
      * 在字符串s中搜索字符串p，如果存在就返回第一次找到的地址，不存在就返回空指针(0)。
      * 例如：
@@ -31,6 +49,20 @@ char* my_strstr(char *s, char *p) {
      */
 
     // IMPLEMENT YOUR CODE HERE
+    if (*p == '\0') return s; 
+
+    for (int i = 0; s[i] != '\0'; i++) 
+    {
+        int j = 0;
+        while (s[i+j] != '\0' && p[j] != '\0' && s[i+j] == p[j]) 
+        {
+            j++;
+        }
+        if (p[j] == '\0') 
+        {
+            return &s[i]; 
+        }
+    }
     return 0;
 }
 
@@ -97,10 +129,29 @@ void rgb2gray(float *in, float *out, int h, int w) {
 
     // IMPLEMENT YOUR CODE HERE
     // ...
+    for (int i = 0; i < h; i++) 
+    {           
+        for (int j = 0; j < w; j++) 
+        {       
+            
+            int rgb_index = (i * w + j) * 3;
+            
+            int gray_index = i * w + j;
+            
+            float R = in[rgb_index];       
+            float G = in[rgb_index + 1];     
+            float B = in[rgb_index + 2];    
+            
+            float gray_value = 0.1140f * B + 0.5870f * G + 0.2989f * R;
+            
+            out[gray_index] = gray_value;
+        }
+    }
 }
 
 // 练习5，实现图像处理算法 resize：缩小或放大图像
-void resize(float *in, float *out, int h, int w, int c, float scale) {
+void resize(float *in, float *out, int h, int w, int c, float scale) 
+{
     /**
      * 图像处理知识：
      *  1.单线性插值法
@@ -198,7 +249,40 @@ void resize(float *in, float *out, int h, int w, int c, float scale) {
 
     int new_h = h * scale, new_w = w * scale;
     // IMPLEMENT YOUR CODE HERE
-
+for (int y = 0; y < new_h; y++) {
+        for (int x = 0; x < new_w; x++)
+        {
+           
+            float x0 = x / scale;
+            float y0 = y / scale;
+            
+            
+            int x1 = (int)x0; 
+            int y1 = (int)y0;
+            
+            int x2 = (x1 < w - 1) ? x1 + 1 : x1;
+            int y2 = (y1 < h - 1) ? y1 + 1 : y1;
+            
+            float dx = x0 - x1;
+            float dy = y0 - y1;
+            float w1 = (1 - dx) * (1 - dy);  
+            float w2 = dx * (1 - dy);       
+            float w3 = (1 - dx) * dy;       
+            float w4 = dx * dy;             
+            
+            for (int channel = 0; channel < c; channel++) 
+            {
+                float p1 = in[(y2 * w + x1) * c + channel];  
+                float p2 = in[(y2 * w + x2) * c + channel];  
+                float p3 = in[(y1 * w + x1) * c + channel];  
+                float p4 = in[(y1 * w + x2) * c + channel];  
+                
+                float interpolated = p1 * w1 + p2 * w2 + p3 * w3 + p4 * w4;
+                
+                out[(y * new_w + x) * c + channel] = interpolated;
+            }
+        }
+    }
 }
 
 
@@ -221,4 +305,40 @@ void hist_eq(float *in, int h, int w) {
      */
 
     // IMPLEMENT YOUR CODE HERE
+     int hist[256] = {0};
+    
+    for (int i = 0; i < h * w; i++) 
+    {
+        int gray_level = (int)(in[i] + 0.5f);  
+        if (gray_level < 0) gray_level = 0;
+        if (gray_level > 255) gray_level = 255;
+        hist[gray_level]++;
+    }
+
+    float cdf[256] = {0}; 
+    cdf[0] = hist[0]; 
+    
+    for (int i = 1; i < 256; i++) {
+        cdf[i] = cdf[i - 1] + hist[i];
+    }
+
+    int map[256] = {0};
+    int total_pixels = h * w;
+    
+    for (int i = 0; i < 256; i++) {
+        if (cdf[i] > 0) {
+            float normalized = (cdf[i] - cdf[0]) / (total_pixels - cdf[0]) * 255.0f;
+            map[i] = (int)(normalized + 0.5f); 
+            if (map[i] < 0) map[i] = 0;
+            if (map[i] > 255) map[i] = 255;
+        }
+    }
+
+    for (int i = 0; i < h * w; i++) {
+        int gray_level = (int)(in[i] + 0.5f);  
+        if (gray_level < 0) gray_level = 0;
+        if (gray_level > 255) gray_level = 255;
+        
+        in[i] = (float)map[gray_level]; 
+    }
 }
